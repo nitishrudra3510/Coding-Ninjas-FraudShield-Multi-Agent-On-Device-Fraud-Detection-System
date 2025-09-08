@@ -12,8 +12,16 @@ import json
 from sklearn.svm import OneClassSVM
 from sklearn.ensemble import IsolationForest
 from sklearn.metrics import roc_auc_score
-import tensorflow as tf
-from tensorflow import keras
+
+# Make TensorFlow optional to allow running on lightweight environments
+try:
+    import tensorflow as tf  # type: ignore
+    from tensorflow import keras  # type: ignore
+    TF_AVAILABLE = True
+except Exception:  # pragma: no cover - environment dependent
+    tf = None  # type: ignore
+    keras = None  # type: ignore
+    TF_AVAILABLE = False
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -149,6 +157,12 @@ class AnomalyDetectionAgent:
         Returns:
             Training results dictionary
         """
+        if not TF_AVAILABLE:
+            raise RuntimeError(
+                "TensorFlow/Keras is not available. Cannot train the app usage autoencoder. "
+                "Install TensorFlow or pre-load a trained model via load_models()."
+            )
+
         logger.info("Training app usage anomaly detection model")
         
         config = self.config['app_usage_model']
@@ -198,6 +212,12 @@ class AnomalyDetectionAgent:
         Returns:
             Training results dictionary
         """
+        if not TF_AVAILABLE:
+            raise RuntimeError(
+                "TensorFlow/Keras is not available. Cannot train the movement CNN. "
+                "Install TensorFlow or pre-load a trained model via load_models()."
+            )
+
         logger.info("Training movement anomaly detection model")
         
         config = self.config['movement_model']
@@ -360,10 +380,16 @@ class AnomalyDetectionAgent:
             model_name = model_file.stem.replace("_model", "")
             self.models[model_name] = joblib.load(model_file)
         
-        # Load keras models
-        for model_file in load_path.glob("*_model.keras"):
-            model_name = model_file.stem.replace("_model", "")
-            self.models[model_name] = keras.models.load_model(model_file)
+        # Load keras models (only if TensorFlow is available)
+        if TF_AVAILABLE:
+            for model_file in load_path.glob("*_model.keras"):
+                model_name = model_file.stem.replace("_model", "")
+                self.models[model_name] = keras.models.load_model(model_file)
+        else:
+            logger.warning(
+                "TensorFlow/Keras not available; skipping loading of .keras models. "
+                "Sklearn models (if any) have been loaded."
+            )
         
         # Load performance metrics
         perf_file = load_path / "model_performance.json"

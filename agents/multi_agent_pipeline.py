@@ -266,23 +266,44 @@ class MultiAgentPipeline:
         """Run reporting step."""
         reporting_agent = self.agents['reporting']
         
-        # Generate explanation for the decision
-        if decision_results.get('fused_scores') and decision_results.get('decision_labels'):
-            fused_score = decision_results['fused_scores'][0] if len(decision_results['fused_scores']) > 0 else 0.5
-            decision_label = decision_results['decision_labels'][0] if len(decision_results['decision_labels']) > 0 else 'Unknown'
-            
-            # Create transaction summary for explanation
-            transaction_summary = self._create_transaction_summary(transaction_data)
-            
-            explanation = reporting_agent.generate_explanation(
-                transaction_summary, fused_score, decision_label
-            )
-        else:
-            explanation = "Unable to generate explanation - insufficient data"
-        
-        # Generate audit report
-        processing_stats = decision_results.get('decision_summary', {})
-        audit_report = reporting_agent.generate_audit_report(decision_results, processing_stats)
+        # Generate explanation for the decision with robust handling
+        try:
+            fused_scores_value = decision_results.get('fused_scores')
+            decision_labels_value = decision_results.get('decision_labels')
+
+            has_fused = fused_scores_value is not None
+            has_labels = decision_labels_value is not None
+
+            if has_fused and has_labels:
+                # Handle numpy arrays safely
+                try:
+                    fused_len = len(fused_scores_value)
+                except TypeError:
+                    fused_len = 1
+                fused_score = float(fused_scores_value[0]) if fused_len > 0 else 0.5
+
+                try:
+                    label_len = len(decision_labels_value)
+                except TypeError:
+                    label_len = 1
+                decision_label = decision_labels_value[0] if label_len > 0 else 'Unknown'
+
+                # Create transaction summary for explanation
+                transaction_summary = self._create_transaction_summary(transaction_data)
+
+                explanation = reporting_agent.generate_explanation(
+                    transaction_summary, fused_score, decision_label
+                )
+            else:
+                explanation = "Unable to generate explanation - insufficient data"
+
+            # Generate audit report
+            processing_stats = decision_results.get('decision_summary', {})
+            audit_report = reporting_agent.generate_audit_report(decision_results, processing_stats)
+        except Exception as e:
+            logger.error(f"Reporting step failed: {e}")
+            explanation = f"Reporting failed: {e}"
+            audit_report = {'error': str(e)}
         
         return {
             'explanation': explanation,

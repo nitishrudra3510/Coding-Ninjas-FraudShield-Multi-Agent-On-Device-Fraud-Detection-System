@@ -30,7 +30,9 @@ class DecisionAgent:
         Args:
             config: Configuration dictionary with decision parameters
         """
-        self.config = config or self._default_config()
+        # Merge provided config with defaults to ensure required keys exist
+        default_cfg = self._default_config()
+        self.config = {**default_cfg, **(config or {})}
         self.decision_history = []
         self.performance_metrics = {}
         self.is_configured = False

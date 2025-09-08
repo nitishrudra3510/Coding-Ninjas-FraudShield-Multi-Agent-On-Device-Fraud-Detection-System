@@ -30,7 +30,9 @@ class RiskScoringAgent:
         Args:
             config: Configuration dictionary with scoring parameters
         """
-        self.config = config or self._default_config()
+        # Merge provided config with defaults to ensure required keys are present
+        default_cfg = self._default_config()
+        self.config = {**default_cfg, **(config or {})}
         self.scalers = {}
         self.score_distributions = {}
         self.is_fitted = False

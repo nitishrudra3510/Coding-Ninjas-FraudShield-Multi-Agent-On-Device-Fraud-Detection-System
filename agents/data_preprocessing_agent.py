@@ -32,7 +32,9 @@ class DataPreprocessingAgent:
         Args:
             config: Configuration dictionary with preprocessing parameters
         """
-        self.config = config or self._default_config()
+        # Merge provided config with defaults to avoid missing-key errors
+        default_cfg = self._default_config()
+        self.config = {**default_cfg, **(config or {})}
         self.scalers = {}
         self.imputers = {}
         self.feature_stats = {}

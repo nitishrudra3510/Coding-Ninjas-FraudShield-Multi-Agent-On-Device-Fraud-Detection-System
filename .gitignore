@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+env/
+venv/
+3_Feature_Engineering/.artifacts/
+4_Models/.models/
+4_Models/.config/
+5_OnDevice_Optimization/.tflite/
+*.zip
+*.tar.gz
+.streamlit/
+.ipynb_checkpoints/
+.DS_Store

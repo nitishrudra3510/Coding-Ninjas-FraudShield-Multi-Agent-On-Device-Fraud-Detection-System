@@ -281,7 +281,12 @@ class ReportingAgent:
         decisions = decision_results.get('decisions', [])
         decision_labels = decision_results.get('decision_labels', [])
         
-        if not decisions:
+        try:
+            has_decisions = len(decisions) > 0
+        except TypeError:
+            has_decisions = decisions is not None
+        
+        if not has_decisions:
             return {'error': 'No decision data available'}
         
         summary = {
@@ -300,7 +305,12 @@ class ReportingAgent:
         decisions = decision_results.get('decisions', [])
         confidence_scores = decision_results.get('confidence_scores', [])
         
-        if not decisions:
+        try:
+            has_decisions = len(decisions) > 0
+        except TypeError:
+            has_decisions = decisions is not None
+        
+        if not has_decisions:
             return {'error': 'No decision data available'}
         
         analysis = {
@@ -364,7 +374,11 @@ class ReportingAgent:
         recommendations = []
         
         decisions = decision_results.get('decisions', [])
-        if not decisions:
+        try:
+            has_decisions = len(decisions) > 0
+        except TypeError:
+            has_decisions = decisions is not None
+        if not has_decisions:
             return ["No data available for recommendations"]
         
         fraud_count = sum(1 for d in decisions if d >= 3)
